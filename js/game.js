@@ -38,6 +38,7 @@ let wave = 1;
 let shieldAngle = 0;
 let projectiles = [];
 let particles = [];
+let shockwaves = [];
 let obstacles = [];
 let spawnTimer = 0;
 let elapsedTime = 0;
@@ -57,6 +58,7 @@ function resetGame() {
   shieldAngle = 0;
   projectiles = [];
   particles = [];
+  shockwaves = [];
   obstacles = createLevelObstacles(1);
   spawnTimer = 0;
   elapsedTime = 0;
@@ -217,6 +219,7 @@ function spawnSingleProjectile(angle, reinforced = false) {
     reinforced,
     angleFromCenter: angle,
     color: reinforced ? "#f59e0b" : "#f43f5e",
+    trail: [],
   });
 }
 
@@ -254,6 +257,15 @@ function spawnProjectile() {
 }
 
 function createParticles(x, y, color, count = 10) {
+  shockwaves.push({
+    x,
+    y,
+    radius: 6,
+    maxRadius: 34,
+    life: 0.28,
+    maxLife: 0.28,
+    color,
+  });
   for (let i = 0; i < count; i++) {
     const angle = Math.random() * Math.PI * 2;
     const speed = 40 + Math.random() * 140;
@@ -303,6 +315,8 @@ function update(dt) {
   // Update projectiles
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const p = projectiles[i];
+    p.trail.push({ x: p.x, y: p.y });
+    if (p.trail.length > 8) p.trail.shift();
     p.x += p.vx * dt;
     p.y += p.vy * dt;
 
@@ -384,6 +398,17 @@ function update(dt) {
     pt.life -= dt;
     if (pt.life <= 0) {
       particles.splice(i, 1);
+    }
+  }
+
+  // Update shockwaves
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    const sw = shockwaves[i];
+    sw.life -= dt;
+    const progress = 1 - Math.max(0, sw.life / sw.maxLife);
+    sw.radius = 6 + (sw.maxRadius - 6) * progress;
+    if (sw.life <= 0) {
+      shockwaves.splice(i, 1);
     }
   }
 }
@@ -487,13 +512,40 @@ function draw() {
     ctx.stroke();
   }
 
-  // Projectiles
+  // Projectiles with glowing trails
   for (const p of projectiles) {
+    for (let t = 0; t < p.trail.length; t++) {
+      const tp = p.trail[t];
+      const alpha = ((t + 1) / p.trail.length) * 0.45;
+      const r = p.radius * ((t + 1) / p.trail.length) * 0.85;
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.arc(tp.x, tp.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.save();
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 14;
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
     ctx.fillStyle = p.color;
     ctx.fill();
+    ctx.restore();
   }
+
+  // Shockwaves
+  for (const sw of shockwaves) {
+    ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+    ctx.beginPath();
+    ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+    ctx.strokeStyle = sw.color;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
 
   // Particles
   for (const pt of particles) {
