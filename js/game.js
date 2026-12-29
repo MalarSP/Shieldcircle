@@ -525,11 +525,19 @@ function handleLevelComplete(completedLevel, nextLevel) {
   levelCompleteOverlay.classList.remove("hidden");
 
   if (completedLevel >= 5) {
+    // Victory fanfare
+    [523, 659, 784, 1046].forEach((freq, idx) => {
+      setTimeout(() => playSound(freq, 0.16, "triangle"), idx * 110);
+    });
     levelCompleteTitleEl.textContent = "Level 5 Completed!";
     levelCompleteMsgEl.textContent = `You completed all 5 levels! Final Score: ${score}`;
     victoryRestartBtn.classList.remove("hidden");
     return;
   }
+
+  // Level completion chime
+  playSound(523, 0.1, "triangle");
+  setTimeout(() => playSound(659, 0.14, "triangle"), 100);
 
   victoryRestartBtn.classList.add("hidden");
   levelCompleteTitleEl.textContent = `Level ${completedLevel} Completed!`;
