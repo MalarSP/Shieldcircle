@@ -5,6 +5,7 @@ const scoreEl = document.getElementById("score");
 const blockedEl = document.getElementById("blocked");
 const waveEl = document.getElementById("wave");
 const livesEl = document.getElementById("lives");
+const timerEl = document.getElementById("timer");
 const levelProgressTextEl = document.getElementById("levelProgressText");
 const levelProgressBarEl = document.getElementById("levelProgressBar");
 const finalScoreEl = document.getElementById("finalScore");
@@ -14,6 +15,8 @@ const levelCompleteOverlay = document.getElementById("levelCompleteOverlay");
 const levelCompleteTitleEl = document.getElementById("levelCompleteTitle");
 const levelCompleteMsgEl = document.getElementById("levelCompleteMsg");
 const victoryRestartBtn = document.getElementById("victoryRestartBtn");
+const pauseOverlay = document.getElementById("pauseOverlay");
+const resumeBtn = document.getElementById("resumeBtn");
 const startBtn = document.getElementById("startBtn");
 const restartBtn = document.getElementById("restartBtn");
 
@@ -26,6 +29,8 @@ const SHIELD_ARC = Math.PI * 0.48; // ~86 degrees
 const BLOCKS_PER_LEVEL = 10;
 
 let isRunning = false;
+let isPaused = false;
+let soundEnabled = true;
 let score = 0;
 let blockedCount = 0;
 let lives = 5;
@@ -35,6 +40,7 @@ let projectiles = [];
 let particles = [];
 let obstacles = [];
 let spawnTimer = 0;
+let elapsedTime = 0;
 let patternIndex = 0;
 let lastTime = 0;
 
@@ -53,6 +59,7 @@ function resetGame() {
   particles = [];
   obstacles = createLevelObstacles(1);
   spawnTimer = 0;
+  elapsedTime = 0;
   patternIndex = 0;
   updateHUD();
 }
@@ -141,8 +148,50 @@ function updateHUD() {
   const percent = (progress / BLOCKS_PER_LEVEL) * 100;
   levelProgressTextEl.textContent = `${progress} / ${BLOCKS_PER_LEVEL}`;
   levelProgressBarEl.style.width = `${percent}%`;
+
+  const totalSeconds = Math.floor(elapsedTime);
+  const mins = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+  const secs = String(totalSeconds % 60).padStart(2, "0");
+  timerEl.textContent = `${mins}:${secs}`;
 }
 
+let audioCtx = null;
+
+function playSound(freq, duration = 0.08, type = "sine") {
+  if (!soundEnabled) return;
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+function togglePause() {
+  if (!isRunning && !isPaused) return;
+  isPaused = !isPaused;
+  if (isPaused) {
+    isRunning = false;
+    pauseOverlay.classList.remove("hidden");
+  } else {
+    pauseOverlay.classList.add("hidden");
+    isRunning = true;
+    lastTime = performance.now();
+    requestAnimationFrame(gameLoop);
+  }
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  if (soundEnabled) playSound(520, 0.06);
+}
 function normalizeAngle(angle) {
   while (angle <= -Math.PI) angle += Math.PI * 2;
   while (angle > Math.PI) angle -= Math.PI * 2;
@@ -222,6 +271,12 @@ function createParticles(x, y, color, count = 10) {
 }
 
 function update(dt) {
+  elapsedTime += dt;
+  const totalSeconds = Math.floor(elapsedTime);
+  const mins = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+  const secs = String(totalSeconds % 60).padStart(2, "0");
+  timerEl.textContent = `${mins}:${secs}`;
+
   // Keyboard rotation
   const rotateSpeed = 4.2;
   if (keys.left) shieldAngle -= rotateSpeed * dt;
@@ -292,6 +347,7 @@ function update(dt) {
         }
         score += p.reinforced ? 20 : 10;
         blockedCount += 1;
+        playSound(620, 0.07, "triangle");
         const nextWave = Math.floor(blockedCount / BLOCKS_PER_LEVEL) + 1;
         updateHUD();
         createParticles(p.x, p.y, "#38bdf8", 12);
@@ -308,6 +364,7 @@ function update(dt) {
     // Check core collision
     if (dist <= CORE_RADIUS + p.radius) {
       lives -= 1;
+      playSound(180, 0.16, "sawtooth");
       updateHUD();
       createParticles(p.x, p.y, "#f43f5e", 16);
       projectiles.splice(i, 1);
@@ -491,9 +548,11 @@ function handleLevelComplete(completedLevel, nextLevel) {
 
 function startGame() {
   resetGame();
+  isPaused = false;
   startOverlay.classList.add("hidden");
   gameOverOverlay.classList.add("hidden");
   levelCompleteOverlay.classList.add("hidden");
+  pauseOverlay.classList.add("hidden");
   isRunning = true;
   lastTime = performance.now();
   requestAnimationFrame(gameLoop);
@@ -537,6 +596,12 @@ canvas.addEventListener("touchmove", (e) => {
 window.addEventListener("keydown", (e) => {
   if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+  if (e.key === "p" || e.key === "P" || e.key === " ") {
+    e.preventDefault();
+    togglePause();
+  }
+  if (e.key === "r" || e.key === "R") startGame();
+  if (e.key === "m" || e.key === "M") toggleSound();
 });
 
 window.addEventListener("keyup", (e) => {
@@ -547,6 +612,7 @@ window.addEventListener("keyup", (e) => {
 startBtn.addEventListener("click", startGame);
 restartBtn.addEventListener("click", startGame);
 victoryRestartBtn.addEventListener("click", startGame);
+resumeBtn.addEventListener("click", togglePause);
 
 // Initial draw
 draw();
