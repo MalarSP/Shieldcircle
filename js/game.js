@@ -80,7 +80,7 @@ function createLevelObstacles(level) {
         moving: true,
       });
     }
-  } else if (level >= 3) {
+  } else if (level === 3) {
     const dist = 150;
     const angles = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3];
     for (const a of angles) {
@@ -92,6 +92,21 @@ function createLevelObstacles(level) {
         speed: 1.7,
         radius: 15,
         moving: true,
+      });
+    }
+  } else if (level >= 4) {
+    const dist = 155;
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      obs.push({
+        x: CENTER_X + Math.cos(a) * dist,
+        y: CENTER_Y + Math.sin(a) * dist,
+        angle: a,
+        dist,
+        speed: 1.3,
+        radius: 16,
+        moving: true,
+        shape: "hex",
       });
     }
   }
@@ -116,12 +131,12 @@ function normalizeAngle(angle) {
   return angle;
 }
 
-function spawnSingleProjectile(angle) {
+function spawnSingleProjectile(angle, reinforced = false) {
   const spawnDist = Math.max(canvas.width, canvas.height) * 0.55;
   const x = CENTER_X + Math.cos(angle) * spawnDist;
   const y = CENTER_Y + Math.sin(angle) * spawnDist;
 
-  const speed = 110 + wave * 18 + Math.random() * 40;
+  const speed = (reinforced ? 95 : 110) + wave * 18 + Math.random() * 40;
   const vx = -Math.cos(angle) * speed;
   const vy = -Math.sin(angle) * speed;
 
@@ -130,9 +145,11 @@ function spawnSingleProjectile(angle) {
     y,
     vx,
     vy,
-    radius: 7,
+    radius: reinforced ? 10 : 7,
+    hp: reinforced ? 2 : 1,
+    reinforced,
     angleFromCenter: angle,
-    color: "#f43f5e",
+    color: reinforced ? "#f59e0b" : "#f43f5e",
   });
 }
 
@@ -148,12 +165,18 @@ function spawnProjectile() {
     const baseAngle = Math.random() * Math.PI * 2;
     spawnSingleProjectile(baseAngle);
     spawnSingleProjectile(baseAngle + Math.PI * 0.75);
-  } else {
-    // Level 3+: triple targets from three directions
+  } else if (wave === 3) {
+    // Level 3: triple targets from three directions
     const baseAngle = Math.random() * Math.PI * 2;
     spawnSingleProjectile(baseAngle);
     spawnSingleProjectile(baseAngle + (Math.PI * 2) / 3);
     spawnSingleProjectile(baseAngle + (Math.PI * 4) / 3);
+  } else {
+    // Level 4+: triple targets with reinforced projectiles
+    const baseAngle = Math.random() * Math.PI * 2;
+    spawnSingleProjectile(baseAngle, true);
+    spawnSingleProjectile(baseAngle + (Math.PI * 2) / 3, false);
+    spawnSingleProjectile(baseAngle + (Math.PI * 4) / 3, Math.random() < 0.5);
   }
 }
 
@@ -225,7 +248,16 @@ function update(dt) {
       const projAngle = Math.atan2(dy, dx);
       const diff = Math.abs(normalizeAngle(projAngle - shieldAngle));
       if (diff <= SHIELD_ARC / 2) {
-        score += 10;
+        p.hp -= 1;
+        if (p.hp > 0) {
+          // Reinforced target: push back slightly and require a second block
+          p.x -= p.vx * 0.25;
+          p.y -= p.vy * 0.25;
+          p.color = "#fb7185";
+          createParticles(p.x, p.y, "#f59e0b", 8);
+          continue;
+        }
+        score += p.reinforced ? 20 : 10;
         blockedCount += 1;
         const nextWave = Math.floor(blockedCount / BLOCKS_PER_LEVEL) + 1;
         if (nextWave !== wave) {
@@ -332,14 +364,25 @@ function draw() {
   ctx.stroke();
   ctx.restore();
 
-  // Static obstacles
+  // Obstacles (circular or hexagonal)
   for (const obs of obstacles) {
     ctx.beginPath();
-    ctx.arc(obs.x, obs.y, obs.radius, 0, Math.PI * 2);
+    if (obs.shape === "hex") {
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const hx = obs.x + Math.cos(a) * obs.radius;
+        const hy = obs.y + Math.sin(a) * obs.radius;
+        if (i === 0) ctx.moveTo(hx, hy);
+        else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
+    } else {
+      ctx.arc(obs.x, obs.y, obs.radius, 0, Math.PI * 2);
+    }
     ctx.fillStyle = "#1e293b";
     ctx.fill();
     ctx.lineWidth = 2.5;
-    ctx.strokeStyle = "#64748b";
+    ctx.strokeStyle = obs.shape === "hex" ? "#f59e0b" : "#64748b";
     ctx.stroke();
   }
 
