@@ -66,7 +66,7 @@ function createLevelObstacles(level) {
         moving: false,
       });
     }
-  } else if (level >= 2) {
+  } else if (level === 2) {
     const dist = 155;
     const angles = [0, Math.PI];
     for (const a of angles) {
@@ -76,6 +76,20 @@ function createLevelObstacles(level) {
         angle: a,
         dist,
         speed: 1.4,
+        radius: 15,
+        moving: true,
+      });
+    }
+  } else if (level >= 3) {
+    const dist = 150;
+    const angles = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3];
+    for (const a of angles) {
+      obs.push({
+        x: CENTER_X + Math.cos(a) * dist,
+        y: CENTER_Y + Math.sin(a) * dist,
+        angle: a,
+        dist,
+        speed: 1.7,
         radius: 15,
         moving: true,
       });
@@ -129,11 +143,17 @@ function spawnProjectile() {
     const angle = level1Angles[patternIndex % level1Angles.length];
     patternIndex += 1;
     spawnSingleProjectile(angle);
-  } else {
-    // Level 2+: dual targets from offset angles
+  } else if (wave === 2) {
+    // Level 2: dual targets from offset angles
     const baseAngle = Math.random() * Math.PI * 2;
     spawnSingleProjectile(baseAngle);
     spawnSingleProjectile(baseAngle + Math.PI * 0.75);
+  } else {
+    // Level 3+: triple targets from three directions
+    const baseAngle = Math.random() * Math.PI * 2;
+    spawnSingleProjectile(baseAngle);
+    spawnSingleProjectile(baseAngle + (Math.PI * 2) / 3);
+    spawnSingleProjectile(baseAngle + (Math.PI * 4) / 3);
   }
 }
 
