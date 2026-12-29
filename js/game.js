@@ -1,0 +1,276 @@
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const scoreEl = document.getElementById("score");
+const waveEl = document.getElementById("wave");
+const livesEl = document.getElementById("lives");
+const finalScoreEl = document.getElementById("finalScore");
+const startOverlay = document.getElementById("startOverlay");
+const gameOverOverlay = document.getElementById("gameOverOverlay");
+const startBtn = document.getElementById("startBtn");
+const restartBtn = document.getElementById("restartBtn");
+
+const CENTER_X = canvas.width / 2;
+const CENTER_Y = canvas.height / 2;
+const CORE_RADIUS = 24;
+const SHIELD_RADIUS = 64;
+const SHIELD_ARC = Math.PI * 0.48; // ~86 degrees
+
+let isRunning = false;
+let score = 0;
+let lives = 3;
+let wave = 1;
+let shieldAngle = 0;
+let projectiles = [];
+let particles = [];
+let spawnTimer = 0;
+let lastTime = 0;
+
+const keys = {
+  left: false,
+  right: false,
+};
+
+function resetGame() {
+  score = 0;
+  lives = 3;
+  wave = 1;
+  shieldAngle = 0;
+  projectiles = [];
+  particles = [];
+  spawnTimer = 0;
+  updateHUD();
+}
+
+function updateHUD() {
+  scoreEl.textContent = score;
+  waveEl.textContent = wave;
+  livesEl.textContent = lives;
+}
+
+function normalizeAngle(angle) {
+  while (angle <= -Math.PI) angle += Math.PI * 2;
+  while (angle > Math.PI) angle -= Math.PI * 2;
+  return angle;
+}
+
+function spawnProjectile() {
+  const angle = Math.random() * Math.PI * 2;
+  const spawnDist = Math.max(canvas.width, canvas.height) * 0.55;
+  const x = CENTER_X + Math.cos(angle) * spawnDist;
+  const y = CENTER_Y + Math.sin(angle) * spawnDist;
+
+  const speed = 110 + wave * 18 + Math.random() * 40;
+  const vx = -Math.cos(angle) * speed;
+  const vy = -Math.sin(angle) * speed;
+
+  projectiles.push({
+    x,
+    y,
+    vx,
+    vy,
+    radius: 7,
+    angleFromCenter: angle,
+    color: "#f43f5e",
+  });
+}
+
+function createParticles(x, y, color, count = 10) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 40 + Math.random() * 140;
+    particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 0.35 + Math.random() * 0.25,
+      maxLife: 0.6,
+      radius: 2 + Math.random() * 2.5,
+      color,
+    });
+  }
+}
+
+function update(dt) {
+  // Keyboard rotation
+  const rotateSpeed = 4.2;
+  if (keys.left) shieldAngle -= rotateSpeed * dt;
+  if (keys.right) shieldAngle += rotateSpeed * dt;
+  shieldAngle = normalizeAngle(shieldAngle);
+
+  // Spawn projectiles
+  const spawnInterval = Math.max(0.35, 1.3 - wave * 0.09);
+  spawnTimer += dt;
+  if (spawnTimer >= spawnInterval) {
+    spawnTimer = 0;
+    spawnProjectile();
+  }
+
+  // Update projectiles
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const p = projectiles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+
+    const dx = p.x - CENTER_X;
+    const dy = p.y - CENTER_Y;
+    const dist = Math.hypot(dx, dy);
+
+    // Check shield collision
+    if (dist <= SHIELD_RADIUS + p.radius && dist >= SHIELD_RADIUS - p.radius - 6) {
+      const projAngle = Math.atan2(dy, dx);
+      const diff = Math.abs(normalizeAngle(projAngle - shieldAngle));
+      if (diff <= SHIELD_ARC / 2) {
+        score += 10;
+        wave = Math.floor(score / 100) + 1;
+        updateHUD();
+        createParticles(p.x, p.y, "#38bdf8", 12);
+        projectiles.splice(i, 1);
+        continue;
+      }
+    }
+
+    // Check core collision
+    if (dist <= CORE_RADIUS + p.radius) {
+      lives -= 1;
+      updateHUD();
+      createParticles(p.x, p.y, "#f43f5e", 16);
+      projectiles.splice(i, 1);
+
+      if (lives <= 0) {
+        endGame();
+        return;
+      }
+    }
+  }
+
+  // Update particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.life -= dt;
+    if (pt.life <= 0) {
+      particles.splice(i, 1);
+    }
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle orbit ring
+  ctx.beginPath();
+  ctx.arc(CENTER_X, CENTER_Y, SHIELD_RADIUS, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Core
+  ctx.beginPath();
+  ctx.arc(CENTER_X, CENTER_Y, CORE_RADIUS, 0, Math.PI * 2);
+  ctx.fillStyle = "#1e293b";
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#38bdf8";
+  ctx.stroke();
+
+  // Shield arc
+  ctx.beginPath();
+  ctx.arc(
+    CENTER_X,
+    CENTER_Y,
+    SHIELD_RADIUS,
+    shieldAngle - SHIELD_ARC / 2,
+    shieldAngle + SHIELD_ARC / 2
+  );
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 8;
+  ctx.lineCap = "round";
+  ctx.stroke();
+
+  // Projectiles
+  for (const p of projectiles) {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.fill();
+  }
+
+  // Particles
+  for (const pt of particles) {
+    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+    ctx.fillStyle = pt.color;
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function gameLoop(timestamp) {
+  if (!isRunning) return;
+  const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+  lastTime = timestamp;
+
+  update(dt);
+  draw();
+
+  if (isRunning) {
+    requestAnimationFrame(gameLoop);
+  }
+}
+
+function startGame() {
+  resetGame();
+  startOverlay.classList.add("hidden");
+  gameOverOverlay.classList.add("hidden");
+  isRunning = true;
+  lastTime = performance.now();
+  requestAnimationFrame(gameLoop);
+}
+
+function endGame() {
+  isRunning = false;
+  finalScoreEl.textContent = score;
+  gameOverOverlay.classList.remove("hidden");
+}
+
+// Mouse / touch aiming
+function aimAt(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const x = (clientX - rect.left) * scaleX;
+  const y = (clientY - rect.top) * scaleY;
+  shieldAngle = Math.atan2(y - CENTER_Y, x - CENTER_X);
+}
+
+canvas.addEventListener("mousemove", (e) => {
+  if (isRunning) aimAt(e.clientX, e.clientY);
+});
+
+canvas.addEventListener("touchmove", (e) => {
+  if (isRunning && e.touches.length > 0) {
+    e.preventDefault();
+    aimAt(e.touches[0].clientX, e.touches[0].clientY);
+  }
+}, { passive: false });
+
+// Keyboard controls
+window.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+});
+
+window.addEventListener("keyup", (e) => {
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+});
+
+startBtn.addEventListener("click", startGame);
+restartBtn.addEventListener("click", startGame);
+
+// Initial draw
+draw();
