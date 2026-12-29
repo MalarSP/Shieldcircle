@@ -18,7 +18,7 @@ const SHIELD_ARC = Math.PI * 0.48; // ~86 degrees
 
 let isRunning = false;
 let score = 0;
-let lives = 3;
+let lives = 5;
 let wave = 1;
 let shieldAngle = 0;
 let projectiles = [];
@@ -33,7 +33,7 @@ const keys = {
 
 function resetGame() {
   score = 0;
-  lives = 3;
+  lives = 5;
   wave = 1;
   shieldAngle = 0;
   projectiles = [];
