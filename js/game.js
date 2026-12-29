@@ -63,6 +63,21 @@ function createLevelObstacles(level) {
         x: CENTER_X + Math.cos(a) * dist,
         y: CENTER_Y + Math.sin(a) * dist,
         radius: 14,
+        moving: false,
+      });
+    }
+  } else if (level >= 2) {
+    const dist = 155;
+    const angles = [0, Math.PI];
+    for (const a of angles) {
+      obs.push({
+        x: CENTER_X + Math.cos(a) * dist,
+        y: CENTER_Y + Math.sin(a) * dist,
+        angle: a,
+        dist,
+        speed: 1.4,
+        radius: 15,
+        moving: true,
       });
     }
   }
@@ -87,16 +102,7 @@ function normalizeAngle(angle) {
   return angle;
 }
 
-function spawnProjectile() {
-  let angle;
-  if (wave === 1) {
-    // Simple cardinal + diagonal pattern for Level 1
-    const level1Angles = [0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2];
-    angle = level1Angles[patternIndex % level1Angles.length];
-    patternIndex += 1;
-  } else {
-    angle = Math.random() * Math.PI * 2;
-  }
+function spawnSingleProjectile(angle) {
   const spawnDist = Math.max(canvas.width, canvas.height) * 0.55;
   const x = CENTER_X + Math.cos(angle) * spawnDist;
   const y = CENTER_Y + Math.sin(angle) * spawnDist;
@@ -114,6 +120,21 @@ function spawnProjectile() {
     angleFromCenter: angle,
     color: "#f43f5e",
   });
+}
+
+function spawnProjectile() {
+  if (wave === 1) {
+    // Simple cardinal pattern for Level 1
+    const level1Angles = [0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2];
+    const angle = level1Angles[patternIndex % level1Angles.length];
+    patternIndex += 1;
+    spawnSingleProjectile(angle);
+  } else {
+    // Level 2+: dual targets from offset angles
+    const baseAngle = Math.random() * Math.PI * 2;
+    spawnSingleProjectile(baseAngle);
+    spawnSingleProjectile(baseAngle + Math.PI * 0.75);
+  }
 }
 
 function createParticles(x, y, color, count = 10) {
@@ -139,6 +160,15 @@ function update(dt) {
   if (keys.left) shieldAngle -= rotateSpeed * dt;
   if (keys.right) shieldAngle += rotateSpeed * dt;
   shieldAngle = normalizeAngle(shieldAngle);
+
+  // Update moving hazards
+  for (const obs of obstacles) {
+    if (obs.moving) {
+      obs.angle += obs.speed * dt;
+      obs.x = CENTER_X + Math.cos(obs.angle) * obs.dist;
+      obs.y = CENTER_Y + Math.sin(obs.angle) * obs.dist;
+    }
+  }
 
   // Spawn projectiles
   const spawnInterval = Math.max(0.35, 1.3 - wave * 0.09);
@@ -177,7 +207,11 @@ function update(dt) {
       if (diff <= SHIELD_ARC / 2) {
         score += 10;
         blockedCount += 1;
-        wave = Math.floor(blockedCount / BLOCKS_PER_LEVEL) + 1;
+        const nextWave = Math.floor(blockedCount / BLOCKS_PER_LEVEL) + 1;
+        if (nextWave !== wave) {
+          wave = nextWave;
+          obstacles = createLevelObstacles(wave);
+        }
         updateHUD();
         createParticles(p.x, p.y, "#38bdf8", 12);
         projectiles.splice(i, 1);
