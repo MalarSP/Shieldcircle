@@ -207,7 +207,7 @@ function spawnSingleProjectile(angle, reinforced = false) {
   const x = CENTER_X + Math.cos(angle) * spawnDist;
   const y = CENTER_Y + Math.sin(angle) * spawnDist;
 
-  const speed = (reinforced ? 95 : 110) + wave * 18 + Math.random() * 40;
+  const speed = (reinforced ? 80 : 90) + wave * 10 + Math.random() * 25;
   const vx = -Math.cos(angle) * speed;
   const vy = -Math.sin(angle) * speed;
 
