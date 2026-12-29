@@ -285,6 +285,13 @@ canvas.addEventListener("mousemove", (e) => {
   if (isRunning) aimAt(e.clientX, e.clientY);
 });
 
+canvas.addEventListener("touchstart", (e) => {
+  if (isRunning && e.touches.length > 0) {
+    e.preventDefault();
+    aimAt(e.touches[0].clientX, e.touches[0].clientY);
+  }
+}, { passive: false });
+
 canvas.addEventListener("touchmove", (e) => {
   if (isRunning && e.touches.length > 0) {
     e.preventDefault();
