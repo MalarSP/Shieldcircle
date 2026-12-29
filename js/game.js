@@ -167,14 +167,30 @@ function draw() {
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Core
+  // Glowing central core
+  ctx.save();
+  const coreGradient = ctx.createRadialGradient(
+    CENTER_X,
+    CENTER_Y,
+    4,
+    CENTER_X,
+    CENTER_Y,
+    CORE_RADIUS
+  );
+  coreGradient.addColorStop(0, "#e0f2fe");
+  coreGradient.addColorStop(0.55, "#38bdf8");
+  coreGradient.addColorStop(1, "#0284c7");
+
+  ctx.shadowColor = "#38bdf8";
+  ctx.shadowBlur = 22;
   ctx.beginPath();
   ctx.arc(CENTER_X, CENTER_Y, CORE_RADIUS, 0, Math.PI * 2);
-  ctx.fillStyle = "#1e293b";
+  ctx.fillStyle = coreGradient;
   ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = "#bae6fd";
   ctx.stroke();
+  ctx.restore();
 
   // Shield arc
   ctx.beginPath();
