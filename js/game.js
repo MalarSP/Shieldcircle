@@ -192,7 +192,10 @@ function draw() {
   ctx.stroke();
   ctx.restore();
 
-  // Shield arc
+  // Rotating shield arc
+  ctx.save();
+  ctx.shadowColor = "#38bdf8";
+  ctx.shadowBlur = 16;
   ctx.beginPath();
   ctx.arc(
     CENTER_X,
@@ -202,9 +205,24 @@ function draw() {
     shieldAngle + SHIELD_ARC / 2
   );
   ctx.strokeStyle = "#38bdf8";
-  ctx.lineWidth = 8;
+  ctx.lineWidth = 10;
   ctx.lineCap = "round";
   ctx.stroke();
+
+  ctx.shadowBlur = 0;
+  ctx.beginPath();
+  ctx.arc(
+    CENTER_X,
+    CENTER_Y,
+    SHIELD_RADIUS,
+    shieldAngle - SHIELD_ARC / 2,
+    shieldAngle + SHIELD_ARC / 2
+  );
+  ctx.strokeStyle = "#e0f2fe";
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  ctx.stroke();
+  ctx.restore();
 
   // Projectiles
   for (const p of projectiles) {
