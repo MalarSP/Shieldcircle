@@ -29,7 +29,9 @@ let wave = 1;
 let shieldAngle = 0;
 let projectiles = [];
 let particles = [];
+let obstacles = [];
 let spawnTimer = 0;
+let patternIndex = 0;
 let lastTime = 0;
 
 const keys = {
@@ -45,8 +47,26 @@ function resetGame() {
   shieldAngle = 0;
   projectiles = [];
   particles = [];
+  obstacles = createLevelObstacles(1);
   spawnTimer = 0;
+  patternIndex = 0;
   updateHUD();
+}
+
+function createLevelObstacles(level) {
+  const obs = [];
+  if (level === 1) {
+    const dist = 165;
+    const angles = [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75];
+    for (const a of angles) {
+      obs.push({
+        x: CENTER_X + Math.cos(a) * dist,
+        y: CENTER_Y + Math.sin(a) * dist,
+        radius: 14,
+      });
+    }
+  }
+  return obs;
 }
 
 function updateHUD() {
@@ -68,7 +88,15 @@ function normalizeAngle(angle) {
 }
 
 function spawnProjectile() {
-  const angle = Math.random() * Math.PI * 2;
+  let angle;
+  if (wave === 1) {
+    // Simple cardinal + diagonal pattern for Level 1
+    const level1Angles = [0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2];
+    angle = level1Angles[patternIndex % level1Angles.length];
+    patternIndex += 1;
+  } else {
+    angle = Math.random() * Math.PI * 2;
+  }
   const spawnDist = Math.max(canvas.width, canvas.height) * 0.55;
   const x = CENTER_X + Math.cos(angle) * spawnDist;
   const y = CENTER_Y + Math.sin(angle) * spawnDist;
@@ -129,6 +157,18 @@ function update(dt) {
     const dx = p.x - CENTER_X;
     const dy = p.y - CENTER_Y;
     const dist = Math.hypot(dx, dy);
+
+    // Check static obstacle collision
+    let hitObstacle = false;
+    for (const obs of obstacles) {
+      if (Math.hypot(p.x - obs.x, p.y - obs.y) <= p.radius + obs.radius) {
+        createParticles(p.x, p.y, "#94a3b8", 8);
+        projectiles.splice(i, 1);
+        hitObstacle = true;
+        break;
+      }
+    }
+    if (hitObstacle) continue;
 
     // Check shield collision
     if (dist <= SHIELD_RADIUS + p.radius && dist >= SHIELD_RADIUS - p.radius - 6) {
@@ -237,6 +277,17 @@ function draw() {
   ctx.lineCap = "round";
   ctx.stroke();
   ctx.restore();
+
+  // Static obstacles
+  for (const obs of obstacles) {
+    ctx.beginPath();
+    ctx.arc(obs.x, obs.y, obs.radius, 0, Math.PI * 2);
+    ctx.fillStyle = "#1e293b";
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "#64748b";
+    ctx.stroke();
+  }
 
   // Projectiles
   for (const p of projectiles) {
