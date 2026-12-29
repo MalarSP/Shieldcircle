@@ -207,7 +207,7 @@ function spawnSingleProjectile(angle, reinforced = false) {
   const x = CENTER_X + Math.cos(angle) * spawnDist;
   const y = CENTER_Y + Math.sin(angle) * spawnDist;
 
-  const speed = (reinforced ? 80 : 90) + wave * 10 + Math.random() * 25;
+  const speed = (reinforced ? 65 : 75) + wave * 6 + Math.random() * 15;
   const vx = -Math.cos(angle) * speed;
   const vy = -Math.sin(angle) * speed;
 
@@ -307,7 +307,7 @@ function update(dt) {
   }
 
   // Spawn projectiles
-  const spawnInterval = Math.max(0.35, 1.3 - wave * 0.09);
+  const spawnInterval = Math.max(0.65, 1.6 - wave * 0.12);
   spawnTimer += dt;
   if (spawnTimer >= spawnInterval) {
     spawnTimer = 0;
