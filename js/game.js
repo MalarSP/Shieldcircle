@@ -94,7 +94,7 @@ function createLevelObstacles(level) {
         moving: true,
       });
     }
-  } else if (level >= 4) {
+  } else if (level === 4) {
     const dist = 155;
     for (let i = 0; i < 6; i++) {
       const a = (i * Math.PI) / 3;
@@ -107,6 +107,20 @@ function createLevelObstacles(level) {
         radius: 16,
         moving: true,
         shape: "hex",
+      });
+    }
+  } else if (level >= 5) {
+    const dist = 165;
+    const angles = [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75];
+    for (const a of angles) {
+      obs.push({
+        x: CENTER_X + Math.cos(a) * dist,
+        y: CENTER_Y + Math.sin(a) * dist,
+        angle: a,
+        dist,
+        radius: 22,
+        moving: false,
+        shape: "mirror",
       });
     }
   }
@@ -171,12 +185,18 @@ function spawnProjectile() {
     spawnSingleProjectile(baseAngle);
     spawnSingleProjectile(baseAngle + (Math.PI * 2) / 3);
     spawnSingleProjectile(baseAngle + (Math.PI * 4) / 3);
-  } else {
-    // Level 4+: triple targets with reinforced projectiles
+  } else if (wave === 4) {
+    // Level 4: triple targets with reinforced projectiles
     const baseAngle = Math.random() * Math.PI * 2;
     spawnSingleProjectile(baseAngle, true);
     spawnSingleProjectile(baseAngle + (Math.PI * 2) / 3, false);
     spawnSingleProjectile(baseAngle + (Math.PI * 4) / 3, Math.random() < 0.5);
+  } else {
+    // Level 5+: four simultaneous targets
+    const baseAngle = Math.random() * Math.PI * 2;
+    for (let i = 0; i < 4; i++) {
+      spawnSingleProjectile(baseAngle + (i * Math.PI) / 2, i % 2 === 0);
+    }
   }
 }
 
@@ -231,13 +251,22 @@ function update(dt) {
     const dy = p.y - CENTER_Y;
     const dist = Math.hypot(dx, dy);
 
-    // Check static obstacle collision
+    // Check obstacle collision
     let hitObstacle = false;
     for (const obs of obstacles) {
       if (Math.hypot(p.x - obs.x, p.y - obs.y) <= p.radius + obs.radius) {
-        createParticles(p.x, p.y, "#94a3b8", 8);
-        projectiles.splice(i, 1);
-        hitObstacle = true;
+        if (obs.shape === "mirror") {
+          // Reflect projectile velocity off the mirror obstacle
+          p.vx = -p.vx;
+          p.vy = -p.vy;
+          p.x += p.vx * dt * 2;
+          p.y += p.vy * dt * 2;
+          createParticles(p.x, p.y, "#a5f3fc", 6);
+        } else {
+          createParticles(p.x, p.y, "#94a3b8", 8);
+          projectiles.splice(i, 1);
+          hitObstacle = true;
+        }
         break;
       }
     }
@@ -364,10 +393,20 @@ function draw() {
   ctx.stroke();
   ctx.restore();
 
-  // Obstacles (circular or hexagonal)
+  // Obstacles (circular, hexagonal, or mirror maze)
   for (const obs of obstacles) {
     ctx.beginPath();
-    if (obs.shape === "hex") {
+    if (obs.shape === "mirror") {
+      const tangent = obs.angle + Math.PI / 2;
+      const halfLen = obs.radius;
+      ctx.moveTo(obs.x - Math.cos(tangent) * halfLen, obs.y - Math.sin(tangent) * halfLen);
+      ctx.lineTo(obs.x + Math.cos(tangent) * halfLen, obs.y + Math.sin(tangent) * halfLen);
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#a5f3fc";
+      ctx.stroke();
+      continue;
+    } else if (obs.shape === "hex") {
       for (let i = 0; i < 6; i++) {
         const a = (i * Math.PI) / 3;
         const hx = obs.x + Math.cos(a) * obs.radius;
