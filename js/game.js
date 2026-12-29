@@ -2,8 +2,11 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const scoreEl = document.getElementById("score");
+const blockedEl = document.getElementById("blocked");
 const waveEl = document.getElementById("wave");
 const livesEl = document.getElementById("lives");
+const levelProgressTextEl = document.getElementById("levelProgressText");
+const levelProgressBarEl = document.getElementById("levelProgressBar");
 const finalScoreEl = document.getElementById("finalScore");
 const startOverlay = document.getElementById("startOverlay");
 const gameOverOverlay = document.getElementById("gameOverOverlay");
@@ -16,8 +19,11 @@ const CORE_RADIUS = 24;
 const SHIELD_RADIUS = 64;
 const SHIELD_ARC = Math.PI * 0.48; // ~86 degrees
 
+const BLOCKS_PER_LEVEL = 10;
+
 let isRunning = false;
 let score = 0;
+let blockedCount = 0;
 let lives = 5;
 let wave = 1;
 let shieldAngle = 0;
@@ -33,6 +39,7 @@ const keys = {
 
 function resetGame() {
   score = 0;
+  blockedCount = 0;
   lives = 5;
   wave = 1;
   shieldAngle = 0;
@@ -44,8 +51,14 @@ function resetGame() {
 
 function updateHUD() {
   scoreEl.textContent = score;
+  blockedEl.textContent = blockedCount;
   waveEl.textContent = wave;
   livesEl.textContent = lives;
+
+  const progress = blockedCount % BLOCKS_PER_LEVEL;
+  const percent = (progress / BLOCKS_PER_LEVEL) * 100;
+  levelProgressTextEl.textContent = `${progress} / ${BLOCKS_PER_LEVEL}`;
+  levelProgressBarEl.style.width = `${percent}%`;
 }
 
 function normalizeAngle(angle) {
@@ -123,7 +136,8 @@ function update(dt) {
       const diff = Math.abs(normalizeAngle(projAngle - shieldAngle));
       if (diff <= SHIELD_ARC / 2) {
         score += 10;
-        wave = Math.floor(score / 100) + 1;
+        blockedCount += 1;
+        wave = Math.floor(blockedCount / BLOCKS_PER_LEVEL) + 1;
         updateHUD();
         createParticles(p.x, p.y, "#38bdf8", 12);
         projectiles.splice(i, 1);

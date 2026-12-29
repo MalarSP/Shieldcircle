@@ -19,6 +19,10 @@
         <span id="score" class="value">0</span>
       </div>
       <div class="hud-item">
+        <span class="label">Blocked</span>
+        <span id="blocked" class="value">0</span>
+      </div>
+      <div class="hud-item">
         <span class="label">Wave</span>
         <span id="wave" class="value">1</span>
       </div>
@@ -27,6 +31,16 @@
         <span id="lives" class="value">5</span>
       </div>
     </header>
+
+    <div class="level-progress">
+      <div class="level-progress-header">
+        <span>Level Progress</span>
+        <span id="levelProgressText">0 / 10</span>
+      </div>
+      <div class="level-progress-track">
+        <div id="levelProgressBar" class="level-progress-fill"></div>
+      </div>
+    </div>
 
     <div class="canvas-container">
       <canvas id="gameCanvas" width="600" height="600"></canvas>
