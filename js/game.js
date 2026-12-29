@@ -10,6 +10,10 @@ const levelProgressBarEl = document.getElementById("levelProgressBar");
 const finalScoreEl = document.getElementById("finalScore");
 const startOverlay = document.getElementById("startOverlay");
 const gameOverOverlay = document.getElementById("gameOverOverlay");
+const levelCompleteOverlay = document.getElementById("levelCompleteOverlay");
+const levelCompleteTitleEl = document.getElementById("levelCompleteTitle");
+const levelCompleteMsgEl = document.getElementById("levelCompleteMsg");
+const victoryRestartBtn = document.getElementById("victoryRestartBtn");
 const startBtn = document.getElementById("startBtn");
 const restartBtn = document.getElementById("restartBtn");
 
@@ -289,13 +293,14 @@ function update(dt) {
         score += p.reinforced ? 20 : 10;
         blockedCount += 1;
         const nextWave = Math.floor(blockedCount / BLOCKS_PER_LEVEL) + 1;
-        if (nextWave !== wave) {
-          wave = nextWave;
-          obstacles = createLevelObstacles(wave);
-        }
         updateHUD();
         createParticles(p.x, p.y, "#38bdf8", 12);
         projectiles.splice(i, 1);
+
+        if (nextWave > wave) {
+          handleLevelComplete(wave, nextWave);
+          return;
+        }
         continue;
       }
     }
@@ -457,10 +462,38 @@ function gameLoop(timestamp) {
   }
 }
 
+function handleLevelComplete(completedLevel, nextLevel) {
+  isRunning = false;
+  projectiles = [];
+  levelCompleteOverlay.classList.remove("hidden");
+
+  if (completedLevel >= 5) {
+    levelCompleteTitleEl.textContent = "Level 5 Completed!";
+    levelCompleteMsgEl.textContent = `You completed all 5 levels! Final Score: ${score}`;
+    victoryRestartBtn.classList.remove("hidden");
+    return;
+  }
+
+  victoryRestartBtn.classList.add("hidden");
+  levelCompleteTitleEl.textContent = `Level ${completedLevel} Completed!`;
+  levelCompleteMsgEl.textContent = `Advancing to Level ${nextLevel}...`;
+
+  setTimeout(() => {
+    wave = nextLevel;
+    obstacles = createLevelObstacles(wave);
+    updateHUD();
+    levelCompleteOverlay.classList.add("hidden");
+    isRunning = true;
+    lastTime = performance.now();
+    requestAnimationFrame(gameLoop);
+  }, 1800);
+}
+
 function startGame() {
   resetGame();
   startOverlay.classList.add("hidden");
   gameOverOverlay.classList.add("hidden");
+  levelCompleteOverlay.classList.add("hidden");
   isRunning = true;
   lastTime = performance.now();
   requestAnimationFrame(gameLoop);
@@ -513,6 +546,7 @@ window.addEventListener("keyup", (e) => {
 
 startBtn.addEventListener("click", startGame);
 restartBtn.addEventListener("click", startGame);
+victoryRestartBtn.addEventListener("click", startGame);
 
 // Initial draw
 draw();
