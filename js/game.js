@@ -606,6 +606,24 @@ function handleLevelComplete(completedLevel, nextLevel) {
   }, 1800);
 }
 
+function retryLevel() {
+  lives = 5;
+  blockedCount = (wave - 1) * BLOCKS_PER_LEVEL;
+  projectiles = [];
+  particles = [];
+  shockwaves = [];
+  obstacles = createLevelObstacles(wave);
+  spawnTimer = 0;
+  patternIndex = 0;
+  isPaused = false;
+  updateHUD();
+  gameOverOverlay.classList.add("hidden");
+  pauseOverlay.classList.add("hidden");
+  isRunning = true;
+  lastTime = performance.now();
+  requestAnimationFrame(gameLoop);
+}
+
 function startGame() {
   resetGame();
   isPaused = false;
@@ -670,7 +688,7 @@ window.addEventListener("keyup", (e) => {
 });
 
 startBtn.addEventListener("click", startGame);
-restartBtn.addEventListener("click", startGame);
+restartBtn.addEventListener("click", retryLevel);
 victoryRestartBtn.addEventListener("click", startGame);
 resumeBtn.addEventListener("click", togglePause);
 
