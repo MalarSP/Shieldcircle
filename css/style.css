@@ -8,7 +8,8 @@ body {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: radial-gradient(circle at center, #111827 0%, #050811 100%);
   color: #e2e8f0;
-  min-height: 100vh;
+  width: 100vw;
+  height: 100vh;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -19,8 +20,10 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 16px;
+  gap: 8px;
+  padding: 10px;
+  max-height: 100vh;
+  max-width: 100vw;
 }
 
 .arcade-header {
@@ -116,10 +119,8 @@ body {
 
 .canvas-container {
   position: relative;
-  width: 600px;
-  height: 600px;
-  max-width: 92vw;
-  max-height: 92vw;
+  width: min(540px, 66vh, 92vw);
+  height: min(540px, 66vh, 92vw);
   border-radius: 14px;
   overflow: hidden;
   box-shadow:
