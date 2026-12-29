@@ -7,6 +7,7 @@ const waveEl = document.getElementById("wave");
 const livesEl = document.getElementById("lives");
 const timerEl = document.getElementById("timer");
 const levelProgressTextEl = document.getElementById("levelProgressText");
+const levelLabelEl = document.getElementById("levelLabel");
 const levelProgressBarEl = document.getElementById("levelProgressBar");
 const finalScoreEl = document.getElementById("finalScore");
 const startOverlay = document.getElementById("startOverlay");
@@ -148,6 +149,7 @@ function updateHUD() {
 
   const progress = blockedCount % BLOCKS_PER_LEVEL;
   const percent = (progress / BLOCKS_PER_LEVEL) * 100;
+  levelLabelEl.textContent = `Level ${wave} / 5`;
   levelProgressTextEl.textContent = `${progress} / ${BLOCKS_PER_LEVEL}`;
   levelProgressBarEl.style.width = `${percent}%`;
 
